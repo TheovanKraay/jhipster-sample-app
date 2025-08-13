@@ -126,8 +126,8 @@ public class UserService {
         newUser.setActivated(false);
         // new user gets registration key
         newUser.setActivationKey(RandomUtil.generateActivationKey());
-        Set<Authority> authorities = new HashSet<>();
-        authorityRepository.findById(AuthoritiesConstants.USER).ifPresent(authorities::add);
+        Set<String> authorities = new HashSet<>();
+        authorities.add(AuthoritiesConstants.USER);
         newUser.setAuthorities(authorities);
         userRepository.save(newUser);
         this.clearUserCaches(newUser);
@@ -140,7 +140,6 @@ public class UserService {
             return false;
         }
         userRepository.delete(existingUser);
-        userRepository.flush();
         this.clearUserCaches(existingUser);
         return true;
     }
@@ -165,12 +164,10 @@ public class UserService {
         user.setResetDate(Instant.now());
         user.setActivated(true);
         if (userDTO.getAuthorities() != null) {
-            Set<Authority> authorities = userDTO
+            Set<String> authorities = userDTO
                 .getAuthorities()
                 .stream()
-                .map(authorityRepository::findById)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+                .filter(authName -> authorityRepository.findById(authName).isPresent())
                 .collect(Collectors.toSet());
             user.setAuthorities(authorities);
         }
@@ -201,14 +198,12 @@ public class UserService {
                 user.setImageUrl(userDTO.getImageUrl());
                 user.setActivated(userDTO.isActivated());
                 user.setLangKey(userDTO.getLangKey());
-                Set<Authority> managedAuthorities = user.getAuthorities();
+                Set<String> managedAuthorities = user.getAuthorities();
                 managedAuthorities.clear();
                 userDTO
                     .getAuthorities()
                     .stream()
-                    .map(authorityRepository::findById)
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
+                    .filter(authName -> authorityRepository.findById(authName).isPresent())
                     .forEach(managedAuthorities::add);
                 userRepository.save(user);
                 this.clearUserCaches(user);
@@ -312,7 +307,9 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public List<String> getAuthorities() {
-        return authorityRepository.findAll().stream().map(Authority::getName).toList();
+        List<Authority> authorities = new ArrayList<>();
+        authorityRepository.findAll().forEach(authorities::add);
+        return authorities.stream().map(Authority::getName).toList();
     }
 
     private void clearUserCaches(User user) {

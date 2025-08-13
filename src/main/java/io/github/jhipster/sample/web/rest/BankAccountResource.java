@@ -10,6 +10,7 @@ import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,9 +54,12 @@ public class BankAccountResource {
         if (bankAccount.getId() != null) {
             throw new BadRequestAlertException("A new bankAccount cannot already have an ID", ENTITY_NAME, "idexists");
         }
+        if (bankAccount.getId() == null) {
+            bankAccount.setId(UUID.randomUUID().toString());
+        }
         bankAccount = bankAccountRepository.save(bankAccount);
         return ResponseEntity.created(new URI("/api/bank-accounts/" + bankAccount.getId()))
-            .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, bankAccount.getId().toString()))
+            .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, bankAccount.getId()))
             .body(bankAccount);
     }
 
@@ -71,7 +75,7 @@ public class BankAccountResource {
      */
     @PutMapping("/{id}")
     public ResponseEntity<BankAccount> updateBankAccount(
-        @PathVariable(value = "id", required = false) final Long id,
+        @PathVariable(value = "id", required = false) final String id,
         @Valid @RequestBody BankAccount bankAccount
     ) throws URISyntaxException {
         LOG.debug("REST request to update BankAccount : {}, {}", id, bankAccount);
@@ -88,7 +92,7 @@ public class BankAccountResource {
 
         bankAccount = bankAccountRepository.save(bankAccount);
         return ResponseEntity.ok()
-            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, bankAccount.getId().toString()))
+            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, bankAccount.getId()))
             .body(bankAccount);
     }
 
@@ -105,7 +109,7 @@ public class BankAccountResource {
      */
     @PatchMapping(value = "/{id}", consumes = { "application/json", "application/merge-patch+json" })
     public ResponseEntity<BankAccount> partialUpdateBankAccount(
-        @PathVariable(value = "id", required = false) final Long id,
+        @PathVariable(value = "id", required = false) final String id,
         @NotNull @RequestBody BankAccount bankAccount
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update BankAccount partially : {}, {}", id, bankAccount);
@@ -154,7 +158,7 @@ public class BankAccountResource {
         if (eagerload) {
             return bankAccountRepository.findAllWithEagerRelationships();
         } else {
-            return bankAccountRepository.findAll();
+            return (List<BankAccount>) bankAccountRepository.findAll();
         }
     }
 
@@ -165,7 +169,7 @@ public class BankAccountResource {
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the bankAccount, or with status {@code 404 (Not Found)}.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<BankAccount> getBankAccount(@PathVariable("id") Long id) {
+    public ResponseEntity<BankAccount> getBankAccount(@PathVariable("id") String id) {
         LOG.debug("REST request to get BankAccount : {}", id);
         Optional<BankAccount> bankAccount = bankAccountRepository.findOneWithEagerRelationships(id);
         return ResponseUtil.wrapOrNotFound(bankAccount);
@@ -178,11 +182,9 @@ public class BankAccountResource {
      * @return the {@link ResponseEntity} with status {@code 204 (NO_CONTENT)}.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBankAccount(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> deleteBankAccount(@PathVariable("id") String id) {
         LOG.debug("REST request to delete BankAccount : {}", id);
         bankAccountRepository.deleteById(id);
-        return ResponseEntity.noContent()
-            .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))
-            .build();
+        return ResponseEntity.noContent().headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id)).build();
     }
 }

@@ -7,9 +7,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,6 +55,9 @@ public class LabelResource {
         if (label.getId() != null) {
             throw new BadRequestAlertException("A new label cannot already have an ID", ENTITY_NAME, "idexists");
         }
+        if (label.getId() == null) {
+            label.setId(UUID.randomUUID().toString());
+        }
         label = labelRepository.save(label);
         return ResponseEntity.created(new URI("/api/labels/" + label.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, label.getId().toString()))
@@ -70,8 +75,10 @@ public class LabelResource {
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
     @PutMapping("/{id}")
-    public ResponseEntity<Label> updateLabel(@PathVariable(value = "id", required = false) final Long id, @Valid @RequestBody Label label)
-        throws URISyntaxException {
+    public ResponseEntity<Label> updateLabel(
+        @PathVariable(value = "id", required = false) final String id,
+        @Valid @RequestBody Label label
+    ) throws URISyntaxException {
         LOG.debug("REST request to update Label : {}, {}", id, label);
         if (label.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
@@ -103,7 +110,7 @@ public class LabelResource {
      */
     @PatchMapping(value = "/{id}", consumes = { "application/json", "application/merge-patch+json" })
     public ResponseEntity<Label> partialUpdateLabel(
-        @PathVariable(value = "id", required = false) final Long id,
+        @PathVariable(value = "id", required = false) final String id,
         @NotNull @RequestBody Label label
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update Label partially : {}, {}", id, label);
@@ -143,7 +150,9 @@ public class LabelResource {
     @GetMapping("")
     public List<Label> getAllLabels() {
         LOG.debug("REST request to get all Labels");
-        return labelRepository.findAll();
+        List<Label> labels = new ArrayList<>();
+        labelRepository.findAll().forEach(labels::add);
+        return labels;
     }
 
     /**
@@ -153,7 +162,7 @@ public class LabelResource {
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the label, or with status {@code 404 (Not Found)}.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Label> getLabel(@PathVariable("id") Long id) {
+    public ResponseEntity<Label> getLabel(@PathVariable("id") String id) {
         LOG.debug("REST request to get Label : {}", id);
         Optional<Label> label = labelRepository.findById(id);
         return ResponseUtil.wrapOrNotFound(label);
@@ -166,7 +175,7 @@ public class LabelResource {
      * @return the {@link ResponseEntity} with status {@code 204 (NO_CONTENT)}.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteLabel(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> deleteLabel(@PathVariable("id") String id) {
         LOG.debug("REST request to delete Label : {}", id);
         labelRepository.deleteById(id);
         return ResponseEntity.noContent()

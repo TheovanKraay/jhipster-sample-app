@@ -1,43 +1,34 @@
 package io.github.jhipster.sample.repository;
 
+import com.azure.spring.data.cosmos.repository.CosmosRepository;
+import com.azure.spring.data.cosmos.repository.Query;
 import io.github.jhipster.sample.domain.BankAccount;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
- * Spring Data JPA repository for the BankAccount entity.
+ * Spring Data Cosmos repository for the BankAccount entity.
  */
 @Repository
-public interface BankAccountRepository extends JpaRepository<BankAccount, Long> {
-    @Query("select bankAccount from BankAccount bankAccount where bankAccount.user.login = ?#{authentication.name}")
-    List<BankAccount> findByUserIsCurrentUser();
+public interface BankAccountRepository extends CosmosRepository<BankAccount, String> {
+    @Query("SELECT * FROM bankaccounts b WHERE b.userId = @userId")
+    List<BankAccount> findByUserId(@Param("userId") String userId);
 
-    default Optional<BankAccount> findOneWithEagerRelationships(Long id) {
-        return this.findOneWithToOneRelationships(id);
+    default Optional<BankAccount> findOneWithEagerRelationships(String id) {
+        return this.findById(id);
     }
 
     default List<BankAccount> findAllWithEagerRelationships() {
-        return this.findAllWithToOneRelationships();
+        return StreamSupport.stream(this.findAll().spliterator(), false).collect(Collectors.toList());
     }
 
     default Page<BankAccount> findAllWithEagerRelationships(Pageable pageable) {
-        return this.findAllWithToOneRelationships(pageable);
+        return this.findAll(pageable);
     }
-
-    @Query(
-        value = "select bankAccount from BankAccount bankAccount left join fetch bankAccount.user",
-        countQuery = "select count(bankAccount) from BankAccount bankAccount"
-    )
-    Page<BankAccount> findAllWithToOneRelationships(Pageable pageable);
-
-    @Query("select bankAccount from BankAccount bankAccount left join fetch bankAccount.user")
-    List<BankAccount> findAllWithToOneRelationships();
-
-    @Query("select bankAccount from BankAccount bankAccount left join fetch bankAccount.user where bankAccount.id =:id")
-    Optional<BankAccount> findOneWithToOneRelationships(@Param("id") Long id);
 }

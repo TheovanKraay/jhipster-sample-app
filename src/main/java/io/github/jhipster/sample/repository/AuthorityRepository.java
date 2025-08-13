@@ -1,12 +1,12 @@
 package io.github.jhipster.sample.repository;
 
+import com.azure.spring.data.cosmos.repository.CosmosRepository;
 import io.github.jhipster.sample.domain.Authority;
-import org.springframework.data.jpa.repository.*;
 import org.springframework.stereotype.Repository;
 
 /**
- * Spring Data JPA repository for the Authority entity.
+ * Spring Data Cosmos repository for the Authority entity.
  */
 @SuppressWarnings("unused")
 @Repository
-public interface AuthorityRepository extends JpaRepository<Authority, String> {}
+public interface AuthorityRepository extends CosmosRepository<Authority, String> {}

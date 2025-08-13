@@ -10,6 +10,7 @@ import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,6 +59,9 @@ public class OperationResource {
         if (operation.getId() != null) {
             throw new BadRequestAlertException("A new operation cannot already have an ID", ENTITY_NAME, "idexists");
         }
+        if (operation.getId() == null) {
+            operation.setId(UUID.randomUUID().toString());
+        }
         operation = operationRepository.save(operation);
         return ResponseEntity.created(new URI("/api/operations/" + operation.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, operation.getId().toString()))
@@ -76,7 +80,7 @@ public class OperationResource {
      */
     @PutMapping("/{id}")
     public ResponseEntity<Operation> updateOperation(
-        @PathVariable(value = "id", required = false) final Long id,
+        @PathVariable(value = "id", required = false) final String id,
         @Valid @RequestBody Operation operation
     ) throws URISyntaxException {
         LOG.debug("REST request to update Operation : {}, {}", id, operation);
@@ -110,7 +114,7 @@ public class OperationResource {
      */
     @PatchMapping(value = "/{id}", consumes = { "application/json", "application/merge-patch+json" })
     public ResponseEntity<Operation> partialUpdateOperation(
-        @PathVariable(value = "id", required = false) final Long id,
+        @PathVariable(value = "id", required = false) final String id,
         @NotNull @RequestBody Operation operation
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update Operation partially : {}, {}", id, operation);
@@ -178,7 +182,7 @@ public class OperationResource {
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the operation, or with status {@code 404 (Not Found)}.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Operation> getOperation(@PathVariable("id") Long id) {
+    public ResponseEntity<Operation> getOperation(@PathVariable("id") String id) {
         LOG.debug("REST request to get Operation : {}", id);
         Optional<Operation> operation = operationRepository.findOneWithEagerRelationships(id);
         return ResponseUtil.wrapOrNotFound(operation);
@@ -191,7 +195,7 @@ public class OperationResource {
      * @return the {@link ResponseEntity} with status {@code 204 (NO_CONTENT)}.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteOperation(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> deleteOperation(@PathVariable("id") String id) {
         LOG.debug("REST request to delete Operation : {}", id);
         operationRepository.deleteById(id);
         return ResponseEntity.noContent()

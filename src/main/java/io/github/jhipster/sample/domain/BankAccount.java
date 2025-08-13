@@ -1,60 +1,49 @@
 package io.github.jhipster.sample.domain;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
+import com.azure.spring.data.cosmos.core.mapping.Container;
+import com.azure.spring.data.cosmos.core.mapping.PartitionKey;
 import jakarta.validation.constraints.*;
 import java.io.Serializable;
-import java.math.BigDecimal;
-import java.util.HashSet;
-import java.util.Set;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.data.annotation.Id;
 
 /**
  * A BankAccount.
  */
-@Entity
-@Table(name = "bank_account")
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
+@Container(containerName = "bankaccounts")
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class BankAccount implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "sequenceGenerator")
-    @SequenceGenerator(name = "sequenceGenerator")
-    @Column(name = "id")
-    private Long id;
+    private String id;
 
     @NotNull
-    @Column(name = "name", nullable = false)
     private String name;
 
     @NotNull
-    @Column(name = "balance", precision = 21, scale = 2, nullable = false)
-    private BigDecimal balance;
+    private Double balance;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    private User user;
+    @PartitionKey
+    private String userId;
 
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "bankAccount")
-    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
-    @JsonIgnoreProperties(value = { "bankAccount", "labels" }, allowSetters = true)
-    private Set<Operation> operations = new HashSet<>();
+    // Store operations as an embedded list for simplicity in Cosmos
+    private List<Operation> operations = new ArrayList<>();
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
-    public Long getId() {
+    public String getId() {
         return this.id;
     }
 
-    public BankAccount id(Long id) {
+    public BankAccount id(String id) {
         this.setId(id);
         return this;
     }
 
-    public void setId(Long id) {
+    public void setId(String id) {
         this.id = id;
     }
 
@@ -71,60 +60,52 @@ public class BankAccount implements Serializable {
         this.name = name;
     }
 
-    public BigDecimal getBalance() {
+    public Double getBalance() {
         return this.balance;
     }
 
-    public BankAccount balance(BigDecimal balance) {
+    public BankAccount balance(Double balance) {
         this.setBalance(balance);
         return this;
     }
 
-    public void setBalance(BigDecimal balance) {
+    public void setBalance(Double balance) {
         this.balance = balance;
     }
 
-    public User getUser() {
-        return this.user;
+    public String getUserId() {
+        return this.userId;
     }
 
-    public void setUser(User user) {
-        this.user = user;
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
 
-    public BankAccount user(User user) {
-        this.setUser(user);
+    public BankAccount userId(String userId) {
+        this.setUserId(userId);
         return this;
     }
 
-    public Set<Operation> getOperations() {
+    public List<Operation> getOperations() {
         return this.operations;
     }
 
-    public void setOperations(Set<Operation> operations) {
-        if (this.operations != null) {
-            this.operations.forEach(i -> i.setBankAccount(null));
-        }
-        if (operations != null) {
-            operations.forEach(i -> i.setBankAccount(this));
-        }
+    public void setOperations(List<Operation> operations) {
         this.operations = operations;
     }
 
-    public BankAccount operations(Set<Operation> operations) {
+    public BankAccount operations(List<Operation> operations) {
         this.setOperations(operations);
         return this;
     }
 
     public BankAccount addOperation(Operation operation) {
         this.operations.add(operation);
-        operation.setBankAccount(this);
         return this;
     }
 
     public BankAccount removeOperation(Operation operation) {
         this.operations.remove(operation);
-        operation.setBankAccount(null);
         return this;
     }
 

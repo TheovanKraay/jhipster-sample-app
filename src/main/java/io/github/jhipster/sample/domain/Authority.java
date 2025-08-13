@@ -1,20 +1,18 @@
 package io.github.jhipster.sample.domain;
 
+import com.azure.spring.data.cosmos.core.mapping.Container;
+import com.azure.spring.data.cosmos.core.mapping.PartitionKey;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serializable;
 import java.util.Objects;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
+import org.springframework.data.annotation.Id;
 import org.springframework.data.domain.Persistable;
 
 /**
  * A Authority.
  */
-@Entity
-@Table(name = "jhi_authority")
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
+@Container(containerName = "authorities")
 @JsonIgnoreProperties(value = { "new", "id" })
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class Authority implements Serializable, Persistable<String> {
@@ -24,11 +22,10 @@ public class Authority implements Serializable, Persistable<String> {
     @NotNull
     @Size(max = 50)
     @Id
-    @Column(name = "name", length = 50, nullable = false)
+    @PartitionKey
     private String name;
 
     @org.springframework.data.annotation.Transient
-    @Transient
     private boolean isPersisted;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
@@ -46,19 +43,12 @@ public class Authority implements Serializable, Persistable<String> {
         this.name = name;
     }
 
-    @PostLoad
-    @PostPersist
-    public void updateEntityState() {
-        this.setIsPersisted();
-    }
-
     @Override
     public String getId() {
         return this.name;
     }
 
     @org.springframework.data.annotation.Transient
-    @Transient
     @Override
     public boolean isNew() {
         return !this.isPersisted;

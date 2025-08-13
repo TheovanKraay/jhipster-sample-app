@@ -1,6 +1,5 @@
 package io.github.jhipster.sample.security;
 
-import io.github.jhipster.sample.domain.Authority;
 import io.github.jhipster.sample.domain.User;
 import io.github.jhipster.sample.repository.UserRepository;
 import java.util.*;
@@ -57,14 +56,14 @@ public class DomainUserDetailsService implements UserDetailsService {
 
     public static class UserWithId extends org.springframework.security.core.userdetails.User {
 
-        private final Long id;
+        private final String id;
 
-        public UserWithId(String login, String password, Collection<? extends GrantedAuthority> authorities, Long id) {
+        public UserWithId(String login, String password, Collection<? extends GrantedAuthority> authorities, String id) {
             super(login, password, authorities);
             this.id = id;
         }
 
-        public Long getId() {
+        public String getId() {
             return id;
         }
 
@@ -82,7 +81,7 @@ public class DomainUserDetailsService implements UserDetailsService {
             return new UserWithId(
                 user.getLogin(),
                 user.getPassword(),
-                user.getAuthorities().stream().map(Authority::getName).map(SimpleGrantedAuthority::new).toList(),
+                user.getAuthorities().stream().map(SimpleGrantedAuthority::new).toList(),
                 user.getId()
             );
         }
